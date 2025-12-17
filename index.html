@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Firewall Defense Simulator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #fff;
+            padding: 20px;
+        }
+
+        .game-container {
+            background: rgba(0, 0, 0, 0.7);
+            border: 3px solid #00ff00;
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 900px;
+            width: 100%;
+            box-shadow: 0 0 30px rgba(0, 255, 0, 0.3);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            color: #00ff00;
+            text-shadow: 0 0 10px #00ff00;
+            margin-bottom: 10px;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .stat-box {
+            background: rgba(0, 255, 0, 0.1);
+            border: 2px solid #00ff00;
+            padding: 10px 20px;
+            border-radius: 8px;
+            min-width: 150px;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #00ff00;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .timer {
+            color: #ffff00;
+        }
+
+        .timer.warning {
+            color: #ff0000;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .visual-area {
+            background: rgba(0, 0, 0, 0.5);
+            border: 2px solid #00ff00;
+            border-radius: 10px;
+            padding: 30px;
+            margin-bottom: 20px;
+            min-height: 300px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        .computer {
+            width: 120px;
+            height: 100px;
+            background: #333;
+            border: 3px solid #666;
+            border-radius: 10px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .computer::before {
+            content: '💻';
+            font-size: 60px;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .firewall-piece {
+            position: absolute;
+            background: linear-gradient(135deg, #00ff00, #00aa00);
+            border: 2px solid #00ff00;
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.5);
+            opacity: 0;
+            animation: fadeIn 0.5s forwards;
+        }
+
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+
+        .piece-top {
+            width: 200px;
+            height: 20px;
+            top: -50px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .piece-bottom {
+            width: 200px;
+            height: 20px;
+            bottom: -50px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .piece-left {
+            width: 20px;
+            height: 200px;
+            left: -50px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .piece-right {
+            width: 20px;
+            height: 200px;
+            right: -50px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .piece-tl {
+            width: 60px;
+            height: 60px;
+            top: -50px;
+            left: -50px;
+            border-radius: 10px 0 0 0;
+        }
+
+        .piece-tr {
+            width: 60px;
+            height: 60px;
+            top: -50px;
+            right: -50px;
+            border-radius: 0 10px 0 0;
+        }
+
+        .piece-bl {
+            width: 60px;
+            height: 60px;
+            bottom: -50px;
+            left: -50px;
+            border-radius: 0 0 0 10px;
+        }
+
+        .piece-br {
+            width: 60px;
+            height: 60px;
+            bottom: -50px;
+            right: -50px;
+            border-radius: 0 0 10px 0;
+        }
+
+        .piece-shield-1, .piece-shield-2 {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+        }
+
+        .piece-shield-1 {
+            top: -80px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .piece-shield-2 {
+            bottom: -80px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .command-area {
+            background: rgba(0, 0, 0, 0.5);
+            border: 2px solid #00ff00;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .challenge {
+            margin-bottom: 15px;
+            padding: 15px;
+            background: rgba(0, 255, 0, 0.05);
+            border-left: 4px solid #00ff00;
+            border-radius: 5px;
+        }
+
+        .challenge-title {
+            color: #00ff00;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .command-input {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.7);
+            border: 2px solid #00ff00;
+            color: #00ff00;
+            padding: 12px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 16px;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            box-shadow: 0 0 10px rgba(0, 255, 0, 0.5);
+        }
+
+        button {
+            background: #00ff00;
+            color: #000;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            background: #00aa00;
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.5);
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        .message {
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 5px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .success {
+            background: rgba(0, 255, 0, 0.2);
+            border: 2px solid #00ff00;
+            color: #00ff00;
+        }
+
+        .error {
+            background: rgba(255, 0, 0, 0.2);
+            border: 2px solid #ff0000;
+            color: #ff0000;
+        }
+
+        .hint {
+            color: #ffff00;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+
+        .game-over {
+            text-align: center;
+            padding: 30px;
+        }
+
+        .game-over h2 {
+            font-size: 36px;
+            margin-bottom: 20px;
+            color: #00ff00;
+        }
+
+        .restart-btn {
+            margin-top: 20px;
+            padding: 15px 40px;
+            font-size: 18px;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="header">
+            <h1>🛡️ FIREWALL DEFENSE SIMULATOR 🛡️</h1>
+            <p>Protect the system from malware attacks!</p>
+        </div>
+
+        <div class="stats">
+            <div class="stat-box">
+                <div class="stat-label">LEVEL</div>
+                <div class="stat-value" id="level">1</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">TIME REMAINING</div>
+                <div class="stat-value timer" id="timer">10:00</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">THREATS BLOCKED</div>
+                <div class="stat-value" id="threats">0</div>
+            </div>
+        </div>
+
+        <div id="gameArea">
+            <div class="visual-area">
+                <div class="computer" id="computer"></div>
+            </div>
+
+            <div class="command-area">
+                <div class="challenge">
+                    <div class="challenge-title" id="challengeTitle">Level 1: Initialize Firewall</div>
+                    <div id="challengeDesc">Enter the command to start the firewall protection system.</div>
+                    <div class="hint">💡 Hint: Type "firewall start" to begin</div>
+                </div>
+
+                <div class="command-input">
+                    <input type="text" id="commandInput" placeholder="Enter command here..." autocomplete="off">
+                    <button onclick="executeCommand()">EXECUTE</button>
+                </div>
+
+                <div id="message"></div>
+            </div>
+        </div>
+
+        <div id="gameOverArea" class="game-over hidden">
+            <h2 id="gameOverTitle"></h2>
+            <p id="gameOverMessage"></p>
+            <button class="restart-btn" onclick="restartGame()">RESTART GAME</button>
+        </div>
+    </div>
+
+    <script>
+        let currentLevel = 1;
+        let threatsBlocked = 0;
+        let timeRemaining = 600; // 10 minutes in seconds
+        let timerInterval;
+        let gameActive = true;
+
+        const levels = [
+            { command: "firewall start", hint: "Type 'firewall start' to begin", desc: "Enter the command to start the firewall protection system." },
+            { command: "enable protection", hint: "Type 'enable protection' to activate", desc: "Activate the basic protection layer for incoming threats." },
+            { command: "block malware", hint: "Type 'block malware' to defend", desc: "Configure the firewall to block malware attacks." },
+            { command: "scan ports", hint: "Type 'scan ports' to check", desc: "Scan all network ports for vulnerabilities." },
+            { command: "update rules", hint: "Type 'update rules' to refresh", desc: "Update the firewall rules with latest threat definitions." },
+            { command: "enable encryption", hint: "Type 'enable encryption' to secure", desc: "Enable data encryption for secure communications." },
+            { command: "monitor traffic", hint: "Type 'monitor traffic' to watch", desc: "Start monitoring all network traffic for suspicious activity." },
+            { command: "block intrusion", hint: "Type 'block intrusion' to stop", desc: "Activate intrusion detection and prevention system." },
+            { command: "secure network", hint: "Type 'secure network' to protect", desc: "Implement advanced network security protocols." },
+            { command: "firewall complete", hint: "Type 'firewall complete' to finish", desc: "Finalize and lock down all firewall protections." }
+        ];
+
+        const firewallPieces = [
+            'piece-top', 'piece-bottom', 'piece-left', 'piece-right',
+            'piece-tl', 'piece-tr', 'piece-bl', 'piece-br',
+            'piece-shield-1', 'piece-shield-2'
+        ];
+
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                if (!gameActive) return;
+
+                timeRemaining--;
+                updateTimerDisplay();
+
+                if (timeRemaining <= 0) {
+                    endGame(false);
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const minutes = Math.floor(timeRemaining / 60);
+            const seconds = timeRemaining % 60;
+            const timerElement = document.getElementById('timer');
+            timerElement.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+
+            if (timeRemaining <= 60) {
+                timerElement.classList.add('warning');
+            }
+        }
+
+        function executeCommand() {
+            if (!gameActive) return;
+
+            const input = document.getElementById('commandInput');
+            const command = input.value.trim().toLowerCase();
+            const messageDiv = document.getElementById('message');
+
+            if (command === levels[currentLevel - 1].command) {
+                threatsBlocked++;
+                document.getElementById('threats').textContent = threatsBlocked;
+
+                messageDiv.className = 'message success';
+                messageDiv.textContent = `✓ SUCCESS! Firewall layer ${currentLevel} activated!`;
+
+                addFirewallPiece(currentLevel - 1);
+
+                if (currentLevel < 10) {
+                    setTimeout(() => {
+                        currentLevel++;
+                        document.getElementById('level').textContent = currentLevel;
+                        updateChallenge();
+                        messageDiv.textContent = '';
+                        input.value = '';
+                    }, 1500);
+                } else {
+                    setTimeout(() => {
+                        endGame(true);
+                    }, 1500);
+                }
+            } else {
+                messageDiv.className = 'message error';
+                messageDiv.textContent = '✗ INCORRECT COMMAND! Try again.';
+                setTimeout(() => {
+                    messageDiv.textContent = '';
+                }, 2000);
+            }
+
+            input.value = '';
+            input.focus();
+        }
+
+        function addFirewallPiece(index) {
+            const computer = document.getElementById('computer');
+            const piece = document.createElement('div');
+            piece.className = `firewall-piece ${firewallPieces[index]}`;
+            computer.appendChild(piece);
+        }
+
+        function updateChallenge() {
+            const level = levels[currentLevel - 1];
+            document.getElementById('challengeTitle').textContent = `Level ${currentLevel}: ${getTitleFromCommand(level.command)}`;
+            document.getElementById('challengeDesc').textContent = level.desc;
+            document.querySelector('.hint').textContent = `💡 Hint: ${level.hint}`;
+        }
+
+        function getTitleFromCommand(command) {
+            const titles = {
+                'firewall start': 'Initialize Firewall',
+                'enable protection': 'Enable Protection',
+                'block malware': 'Block Malware',
+                'scan ports': 'Scan Ports',
+                'update rules': 'Update Rules',
+                'enable encryption': 'Enable Encryption',
+                'monitor traffic': 'Monitor Traffic',
+                'block intrusion': 'Block Intrusion',
+                'secure network': 'Secure Network',
+                'firewall complete': 'Complete Firewall'
+            };
+            return titles[command] || 'Unknown';
+        }
+
+        function endGame(won) {
+            gameActive = false;
+            clearInterval(timerInterval);
+
+            document.getElementById('gameArea').classList.add('hidden');
+            document.getElementById('gameOverArea').classList.remove('hidden');
+
+            const title = document.getElementById('gameOverTitle');
+            const message = document.getElementById('gameOverMessage');
+
+            if (won) {
+                title.textContent = '🎉 MISSION COMPLETE! 🎉';
+                title.style.color = '#00ff00';
+                message.textContent = `Congratulations! You've successfully built a complete firewall defense system and blocked all ${threatsBlocked} threats. The system is now secure!`;
+            } else {
+                title.textContent = '⏰ TIME EXPIRED! ⏰';
+                title.style.color = '#ff0000';
+                message.textContent = `Time ran out! You reached level ${currentLevel} and blocked ${threatsBlocked} threats. Try again to complete all 10 levels!`;
+            }
+        }
+
+        function restartGame() {
+            currentLevel = 1;
+            threatsBlocked = 0;
+            timeRemaining = 600;
+            gameActive = true;
+
+            document.getElementById('level').textContent = currentLevel;
+            document.getElementById('threats').textContent = threatsBlocked;
+            document.getElementById('timer').classList.remove('warning');
+            updateTimerDisplay();
+
+            document.getElementById('computer').innerHTML = '';
+            document.getElementById('computer').insertAdjacentHTML('beforeend', '');
+
+            document.getElementById('gameArea').classList.remove('hidden');
+            document.getElementById('gameOverArea').classList.add('hidden');
+
+            updateChallenge();
+            document.getElementById('commandInput').value = '';
+            document.getElementById('message').textContent = '';
+
+            clearInterval(timerInterval);
+            startTimer();
+        }
+
+        // Allow Enter key to execute command
+        document.getElementById('commandInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                executeCommand();
+            }
+        });
+
+        // Start the game
+        startTimer();
+        document.getElementById('commandInput').focus();
+    </script>
+</body>
+</html>
